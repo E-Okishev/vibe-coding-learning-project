@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Личный кабинет покупателя</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <main class="shell">
+      <section class="auth-panel" id="authPanel">
+        <div class="brand">
+          <span class="brand-mark">B24</span>
+          <div>
+            <p class="eyebrow">Интернет-магазин</p>
+            <h1>Личный кабинет покупателя</h1>
+          </div>
+        </div>
+
+        <form class="login-form" id="loginForm">
+          <label for="authToken">Персональный код входа</label>
+          <div class="input-row">
+            <input id="authToken" name="authToken" type="password" placeholder="Код из ссылки" autocomplete="one-time-code" required>
+            <button type="submit">Войти</button>
+          </div>
+          <p class="form-message" id="loginMessage"></p>
+        </form>
+      </section>
+
+      <section class="cabinet hidden" id="cabinet">
+        <aside class="sidebar">
+          <div class="profile">
+            <div class="avatar" id="avatar">?</div>
+            <div>
+              <p class="profile-name" id="profileName"></p>
+              <p class="profile-meta" id="profileMeta"></p>
+            </div>
+          </div>
+
+          <nav class="nav">
+            <button class="nav-button active" type="button" data-section-target="ordersSection">Заказы</button>
+            <button class="nav-button" type="button" data-section-target="profileSection">Профиль</button>
+            <button class="nav-button" type="button" id="logoutButton">Выйти</button>
+          </nav>
+        </aside>
+
+        <section class="workspace">
+          <section id="ordersSection">
+            <header class="workspace-header">
+              <div>
+                <p class="eyebrow">Bitrix24 CRM</p>
+                <h2>Мои заказы</h2>
+              </div>
+              <button class="secondary-button" type="button" id="refreshButton">Обновить</button>
+            </header>
+
+            <div class="orders-layout">
+              <section class="orders-list" id="ordersList"></section>
+              <section class="order-details" id="orderDetails">
+                <div class="empty-state">Выберите заказ, чтобы увидеть товары.</div>
+              </section>
+            </div>
+          </section>
+
+          <section class="hidden" id="profileSection">
+            <header class="workspace-header">
+              <div class="profile-heading">
+                <div class="profile-photo-large" id="profilePhotoLarge">?</div>
+                <div>
+                  <p class="eyebrow">Контакт Bitrix24</p>
+                  <h2>Личные данные</h2>
+                </div>
+              </div>
+            </header>
+
+            <form class="profile-form" id="profileForm">
+              <label>
+                Фамилия
+                <input id="lastName" name="lastName" autocomplete="family-name">
+              </label>
+              <label>
+                Имя
+                <input id="firstName" name="firstName" autocomplete="given-name" required>
+              </label>
+              <label>
+                Отчество
+                <input id="secondName" name="secondName">
+              </label>
+              <label>
+                Email
+                <input id="profileEmail" name="email" type="email" autocomplete="email" required>
+              </label>
+              <label>
+                Телефон
+                <input id="profilePhone" name="phone" autocomplete="tel">
+              </label>
+              <div class="form-actions">
+                <button class="secondary-button" type="submit">Сохранить</button>
+                <p class="form-message" id="profileMessage"></p>
+              </div>
+            </form>
+          </section>
+        </section>
+      </section>
+    </main>
+
+    <script src="/app.js" type="module"></script>
+  </body>
+</html>

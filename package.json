@@ -1,0 +1,16 @@
+{
+  "name": "b24-lk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node src/server.js",
+    "start": "NODE_ENV=production node src/server.js",
+    "setup:auth-field": "node src/setupAuthField.js",
+    "create:auth-link": "node src/createAuthLink.js",
+    "bind:contact-add": "node src/bindContactAddEvent.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
