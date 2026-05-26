@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const envPath = path.join(projectRoot, '.env');
+const vercelPublicUrl = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '';
 
 if (fs.existsSync(envPath)) {
   const content = fs.readFileSync(envPath, 'utf8');
@@ -36,7 +37,7 @@ export const config = {
   bitrixWebhookUrl: process.env.B24_WEBHOOK_URL || '',
   contactAuthField: process.env.B24_CONTACT_AUTH_FIELD || 'UF_CRM_LK_TOKEN',
   contactInviteLinkField: process.env.B24_CONTACT_INVITE_LINK_FIELD || 'UF_CRM_LK_INVITE_URL',
-  publicUrl: process.env.LK_PUBLIC_URL || `http://${process.env.HOST || '127.0.0.1'}:${process.env.PORT || 4173}`,
+  publicUrl: process.env.LK_PUBLIC_URL || vercelPublicUrl || `http://${process.env.HOST || '127.0.0.1'}:${process.env.PORT || 4173}`,
   eventHandlerUrl: process.env.B24_EVENT_HANDLER_URL || '',
   eventSecret: process.env.B24_EVENT_SECRET || '',
 };

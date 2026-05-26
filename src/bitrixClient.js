@@ -239,16 +239,30 @@ export async function ensureContactInvitation(contactId) {
   const currentToken = String(contact?.[config.contactAuthField] || '').trim();
   const currentInviteUrl = String(contact?.[config.contactInviteLinkField] || '').trim();
 
-  if (currentToken && currentInviteUrl) {
+  if (currentToken) {
+    const expectedInviteUrl = buildInviteUrl(currentToken);
+
+    if (currentInviteUrl === expectedInviteUrl) {
+      return {
+        contact,
+        token: currentToken,
+        inviteUrl: currentInviteUrl,
+        created: false,
+      };
+    }
+
+    const updatedContact = await setContactAuthToken(contactId, currentToken, expectedInviteUrl);
+
     return {
-      contact,
+      contact: updatedContact,
       token: currentToken,
-      inviteUrl: currentInviteUrl,
+      inviteUrl: expectedInviteUrl,
       created: false,
+      updated: true,
     };
   }
 
-  const token = currentToken || crypto.randomBytes(32).toString('base64url');
+  const token = crypto.randomBytes(32).toString('base64url');
   const inviteUrl = buildInviteUrl(token);
   const updatedContact = await setContactAuthToken(contactId, token, inviteUrl);
 
