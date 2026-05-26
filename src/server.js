@@ -30,6 +30,15 @@ const mimeTypes = new Map([
   ['.svg', 'image/svg+xml'],
 ]);
 
+class HttpError extends Error {
+  constructor(status, message, details = null) {
+    super(message);
+    this.name = 'HttpError';
+    this.status = status;
+    this.details = details;
+  }
+}
+
 function sendJson(response, status, payload) {
   response.statusCode = status;
   response.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -66,7 +75,11 @@ async function sendRemoteFile(response, sourceUrl) {
 }
 
 function sendError(response, error) {
-  const status = error instanceof BitrixError ? 502 : 500;
+  const status = error instanceof HttpError
+    ? error.status
+    : error instanceof BitrixError
+      ? 502
+      : 500;
 
   sendJson(response, status, {
     error: error.message || 'Unexpected server error',
@@ -177,7 +190,7 @@ function getContactIdFromRequest(requestUrl) {
   const contactId = requestUrl.searchParams.get('contactId');
 
   if (!contactId || Number.isNaN(Number(contactId))) {
-    throw new Error('contactId is required.');
+    throw new HttpError(400, 'contactId is required.');
   }
 
   return Number(contactId);
