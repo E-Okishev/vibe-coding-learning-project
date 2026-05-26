@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   BitrixError,
+  checkBitrixConnection,
   findContactByAuthToken,
   getContactPhotoUrl,
   getContact,
@@ -197,6 +198,20 @@ function getContactIdFromRequest(requestUrl) {
 }
 
 async function handleApi(request, response, requestUrl) {
+  if (request.method === 'GET' && requestUrl.pathname === '/api/health') {
+    try {
+      await checkBitrixConnection();
+      sendJson(response, 200, { ok: true, bitrix: true });
+    } catch (error) {
+      sendJson(response, 503, {
+        ok: false,
+        bitrix: false,
+        error: error.message || 'Bitrix24 is not reachable.',
+      });
+    }
+    return;
+  }
+
   const photoMatch = requestUrl.pathname.match(/^\/api\/contacts\/(\d+)\/photo$/);
 
   if (request.method === 'GET' && photoMatch) {

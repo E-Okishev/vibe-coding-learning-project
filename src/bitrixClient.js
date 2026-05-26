@@ -3,6 +3,8 @@ import { config } from './config.js';
 
 const DEAL_ENTITY_TYPE_ID = 2;
 const AUTH_FIELD_PREFIX = 'UF_CRM_';
+const BITRIX_RETRY_ATTEMPTS = 3;
+const BITRIX_RETRY_DELAY_MS = 800;
 
 export class BitrixError extends Error {
   constructor(message, details = {}) {
@@ -10,6 +12,62 @@ export class BitrixError extends Error {
     this.name = 'BitrixError';
     this.details = details;
   }
+}
+
+function wait(ms) {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+async function callBitrixPayload(method, params = {}) {
+  const url = new URL(method, getWebhookUrl());
+
+  for (let attempt = 1; attempt <= BITRIX_RETRY_ATTEMPTS; attempt += 1) {
+    let response;
+
+    try {
+      response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(params),
+      });
+    } catch (error) {
+      if (attempt < BITRIX_RETRY_ATTEMPTS) {
+        await wait(BITRIX_RETRY_DELAY_MS * attempt);
+        continue;
+      }
+
+      throw new BitrixError('Bitrix24 is not reachable. Check internet access and webhook URL.', {
+        cause: error.cause?.code || error.code || error.message,
+      });
+    }
+
+    const payload = await response.json().catch(() => null);
+
+    if (!response.ok || !payload) {
+      if (response.status >= 500 && attempt < BITRIX_RETRY_ATTEMPTS) {
+        await wait(BITRIX_RETRY_DELAY_MS * attempt);
+        continue;
+      }
+
+      throw new BitrixError('Bitrix24 returned an invalid response.', {
+        status: response.status,
+        payload,
+      });
+    }
+
+    if (payload.error) {
+      throw new BitrixError(payload.error_description || payload.error, payload);
+    }
+
+    return payload;
+  }
+
+  throw new BitrixError('Bitrix24 request failed.');
 }
 
 function getWebhookUrl() {
@@ -27,37 +85,7 @@ function getBitrixOrigin() {
 }
 
 export async function callBitrix(method, params = {}) {
-  const url = new URL(method, getWebhookUrl());
-  let response;
-
-  try {
-    response = await fetch(url, {
-      method: 'POST',
-      headers: {
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(params),
-    });
-  } catch (error) {
-    throw new BitrixError('Bitrix24 is not reachable. Check internet access and webhook URL.', {
-      cause: error.cause?.code || error.code || error.message,
-    });
-  }
-
-  const payload = await response.json().catch(() => null);
-
-  if (!response.ok || !payload) {
-    throw new BitrixError('Bitrix24 returned an invalid response.', {
-      status: response.status,
-      payload,
-    });
-  }
-
-  if (payload.error) {
-    throw new BitrixError(payload.error_description || payload.error, payload);
-  }
-
+  const payload = await callBitrixPayload(method, params);
   return payload.result;
 }
 
@@ -96,6 +124,11 @@ export async function getContact(contactId) {
   return callBitrix('crm.contact.get', {
     id: Number(contactId),
   });
+}
+
+export async function checkBitrixConnection() {
+  await callBitrix('profile');
+  return true;
 }
 
 function buildMultifield(currentItems, value, defaultType) {
@@ -226,6 +259,31 @@ export async function ensureContactInviteLinkField() {
     showInList: 'Y',
     editInList: 'Y',
   });
+}
+
+export async function listContactsForInvitations() {
+  const contacts = [];
+  let start = 0;
+
+  while (start !== null) {
+    const payload = await callBitrixPayload('crm.contact.list', {
+      order: {
+        ID: 'ASC',
+      },
+      select: [
+        'ID',
+        config.contactAuthField,
+        config.contactInviteLinkField,
+      ],
+      start,
+    });
+    const result = Array.isArray(payload.result) ? payload.result : [];
+
+    contacts.push(...result);
+    start = typeof payload.next === 'number' ? payload.next : null;
+  }
+
+  return contacts;
 }
 
 export function buildInviteUrl(token) {
