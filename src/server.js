@@ -31,9 +31,8 @@ const mimeTypes = new Map([
 ]);
 
 function sendJson(response, status, payload) {
-  response.writeHead(status, {
-    'Content-Type': 'application/json; charset=utf-8',
-  });
+  response.statusCode = status;
+  response.setHeader('Content-Type', 'application/json; charset=utf-8');
   response.end(JSON.stringify(payload));
 }
 
@@ -60,10 +59,9 @@ async function sendRemoteFile(response, sourceUrl) {
   }
 
 
-  response.writeHead(200, {
-    'Content-Type': contentType,
-    'Cache-Control': 'private, max-age=300',
-  });
+  response.statusCode = 200;
+  response.setHeader('Content-Type', contentType);
+  response.setHeader('Cache-Control', 'private, max-age=300');
   response.end(body);
 }
 
@@ -77,6 +75,10 @@ function sendError(response, error) {
 }
 
 async function readRequestJson(request) {
+  if (request.body && typeof request.body === 'object' && !Buffer.isBuffer(request.body)) {
+    return request.body;
+  }
+
   const text = await readRequestText(request);
 
   if (!text) {
@@ -87,6 +89,22 @@ async function readRequestJson(request) {
 }
 
 async function readRequestText(request) {
+  if (typeof request.body === 'string') {
+    return request.body;
+  }
+
+  if (Buffer.isBuffer(request.body)) {
+    return request.body.toString('utf8');
+  }
+
+  if (request.body && typeof request.body === 'object') {
+    return JSON.stringify(request.body);
+  }
+
+  if (!request[Symbol.asyncIterator]) {
+    return '';
+  }
+
   const chunks = [];
 
   for await (const chunk of request) {
@@ -112,6 +130,10 @@ function parseUrlEncoded(text) {
 }
 
 async function readRequestPayload(request) {
+  if (request.body && typeof request.body === 'object' && !Buffer.isBuffer(request.body)) {
+    return request.body;
+  }
+
   const text = await readRequestText(request);
 
   if (!text) {
@@ -322,7 +344,7 @@ async function serveStatic(request, response, requestUrl) {
   const normalizedPath = path.normalize(relativePath);
 
   if (normalizedPath.startsWith('..')) {
-    response.writeHead(403);
+    response.statusCode = 403;
     response.end('Forbidden');
     return;
   }
@@ -331,9 +353,8 @@ async function serveStatic(request, response, requestUrl) {
   const content = await fs.readFile(filePath);
   const contentType = mimeTypes.get(path.extname(filePath)) || 'application/octet-stream';
 
-  response.writeHead(200, {
-    'Content-Type': contentType,
-  });
+  response.statusCode = 200;
+  response.setHeader('Content-Type', contentType);
   response.end(content);
 }
 
@@ -349,7 +370,7 @@ export async function handleRequest(request, response) {
     await serveStatic(request, response, requestUrl);
   } catch (error) {
     if (error.code === 'ENOENT') {
-      response.writeHead(404);
+      response.statusCode = 404;
       response.end('Not found');
       return;
     }
